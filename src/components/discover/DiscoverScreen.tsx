@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { Profile, SwipeResponse } from "@/types/profile";
+import { Profile } from "@/types/profile";
 import { SwipeCard } from "./SwipeCard";
 import { ProfileCard } from "./ProfileCard";
 import { ActionButtons } from "./ActionButtons";
@@ -23,17 +23,17 @@ export function DiscoverScreen({
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [activeMatch, setActiveMatch] = useState<Profile | null>(null);
 
-  // Ref to prevent double-firing in rapid succession
   const isSwipingRef = useRef(false);
 
   const fetchFeed = async () => {
     try {
       setError(null);
-      const res = await fetch("/api/feed", { cache: "no-store" });
+      const res = await fetch("/feed", { cache: "no-store" });
       const data = await res.json();
 
-      if (data.success && Array.isArray(data.data)) {
-        setProfiles(data.data);
+      if (res.ok) {
+        const list = Array.isArray(data) ? data : data.data || [];
+        setProfiles(list);
       } else {
         setError(data.error || "Failed to load discovery feed");
       }
@@ -49,11 +49,12 @@ export function DiscoverScreen({
     let isMounted = true;
     async function loadInitialFeed() {
       try {
-        const res = await fetch("/api/feed", { cache: "no-store" });
+        const res = await fetch("/feed", { cache: "no-store" });
         const data = await res.json();
         if (isMounted) {
-          if (data.success && Array.isArray(data.data)) {
-            setProfiles(data.data);
+          if (res.ok) {
+            const list = Array.isArray(data) ? data : data.data || [];
+            setProfiles(list);
           } else {
             setError(data.error || "Failed to load discovery feed");
           }
@@ -76,7 +77,7 @@ export function DiscoverScreen({
     };
   }, []);
 
-  // Execute swipe logic and save to backend
+  // Execute swipe logic and save to backend: POST /swipe
   const handleSwipe = async (direction: "LIKE" | "PASS") => {
     if (isSwipingRef.current || profiles.length === 0) return;
 
@@ -88,18 +89,18 @@ export function DiscoverScreen({
     setProfiles((prev) => prev.slice(1));
 
     try {
-      const res = await fetch("/api/swipe", {
+      const res = await fetch("/swipe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          targetUserId: currentProfile.userId,
-          direction,
+          profileId: currentProfile.id,
+          action: direction,
         }),
       });
 
-      const result: SwipeResponse = await res.json();
+      const result = await res.json();
 
-      if (result.success && result.isMatch && result.matchProfile) {
+      if (res.ok && result.isMatch && result.matchProfile) {
         setActiveMatch(result.matchProfile);
         onMatchCreated?.(result.matchProfile);
       }
@@ -111,11 +112,11 @@ export function DiscoverScreen({
     }
   };
 
-  // Reset feed via backend
+  // Reset feed via POST /reset
   const handleResetFeed = async () => {
     try {
       setIsProcessing(true);
-      await fetch("/api/seed/reset", { method: "POST" });
+      await fetch("/reset", { method: "POST" });
       setLoading(true);
       await fetchFeed();
     } catch (err) {
@@ -171,7 +172,7 @@ export function DiscoverScreen({
     );
   }
 
-  // 3. Attractive Empty State
+  // 3. Empty State
   if (profiles.length === 0) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
@@ -231,7 +232,6 @@ export function DiscoverScreen({
 
       {/* Card Stack Deck Area */}
       <div className="relative flex-1 flex items-center justify-center my-auto min-h-[500px]">
-        {/* Peek Card (Directly underneath active card) */}
         {peekProfile && (
           <div
             className="absolute inset-x-0 mx-auto w-full max-w-sm pointer-events-none select-none z-10 transition-transform duration-200"
@@ -244,7 +244,6 @@ export function DiscoverScreen({
           </div>
         )}
 
-        {/* Top Active Swipe Card */}
         <SwipeCard
           key={activeProfile.id}
           profile={activeProfile}
@@ -253,7 +252,7 @@ export function DiscoverScreen({
         />
       </div>
 
-      {/* Desktop / Touch Action Buttons */}
+      {/* Action Buttons */}
       <ActionButtons
         onPass={() => handleSwipe("PASS")}
         onLike={() => handleSwipe("LIKE")}

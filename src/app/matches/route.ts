@@ -1,0 +1,20 @@
+import { NextResponse } from "next/server";
+import { getMatchesService } from "@/services/discover.service";
+
+/**
+ * GET /matches
+ * Returns all mutual matches with matched profile details
+ * Never returns non-mutual incoming likes
+ */
+export async function GET() {
+  const result = await getMatchesService();
+
+  if (!result.success) {
+    return NextResponse.json(
+      { error: result.error || "Failed to retrieve matches" },
+      { status: result.status }
+    );
+  }
+
+  return NextResponse.json(result.data, { status: 200 });
+}

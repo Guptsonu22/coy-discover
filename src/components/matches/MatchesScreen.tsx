@@ -22,10 +22,11 @@ export function MatchesScreen({ onGoToDiscover }: MatchesScreenProps) {
     let isMounted = true;
     async function loadMatches() {
       try {
-        const res = await fetch("/api/matches", { cache: "no-store" });
+        const res = await fetch("/matches", { cache: "no-store" });
         const data = await res.json();
-        if (isMounted && data.success && Array.isArray(data.data)) {
-          setMatches(data.data);
+        if (isMounted && res.ok) {
+          const list = Array.isArray(data) ? data : data.data || [];
+          setMatches(list);
         }
       } catch (err) {
         console.error("Fetch matches error:", err);
@@ -102,6 +103,8 @@ export function MatchesScreen({ onGoToDiscover }: MatchesScreenProps) {
         <div className="grid grid-cols-1 gap-3.5 pb-6">
           {matches.map((item) => {
             const p = item.profile;
+            if (!p) return null;
+
             const isCollege =
               p.location.toLowerCase().includes("university") ||
               p.location.toLowerCase().includes("college") ||

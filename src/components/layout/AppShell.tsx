@@ -16,10 +16,11 @@ export function AppShell() {
     let isMounted = true;
     async function loadMatchesCount() {
       try {
-        const res = await fetch("/api/matches", { cache: "no-store" });
+        const res = await fetch("/matches", { cache: "no-store" });
         const data = await res.json();
-        if (isMounted && data.success && typeof data.count === "number") {
-          setMatchesCount(data.count);
+        if (isMounted && res.ok) {
+          const list = Array.isArray(data) ? data : data.data || [];
+          setMatchesCount(list.length);
         }
       } catch (err) {
         console.error("Failed to fetch matches count:", err);
