@@ -64,7 +64,7 @@ export async function getFeedService(
       orderBy: { createdAt: "asc" },
     });
 
-    // 3. Format and sanitize payload
+    // 3. Format and sanitize payload (strictly excludes any like metadata)
     const formattedProfiles = candidates.map(formatProfile);
 
     return {
@@ -84,12 +84,18 @@ export async function getFeedService(
 
 /**
  * Service to record a swipe and evaluate mutual match
- * - Validates profile existence (404 if invalid)
- * - Rejects self-swiping (400)
- * - Prevents duplicate swipes (409)
- * - Uses Prisma transaction for atomic database persistence
- * - Creates a match only if both users have liked each other
- * - PASS never creates a match
+ * Core Rule: A match occurs ONLY when both users have independently liked each other.
+ * 
+ * Scenarios handled:
+ * - Scenario 1: Demo user LIKES Profile A who has liked demo user -> MATCH.
+ * - Scenario 2: Demo user LIKES Profile B who has NOT liked demo user -> NO MATCH.
+ * - Scenario 3: Demo user PASSES Profile C who has liked demo user -> NO MATCH.
+ * - Scenario 4: Duplicate swipe attempt on already swiped profile -> REJECT with 409 Conflict.
+ * 
+ * Implementation:
+ * - Atomic Prisma transaction
+ * - Canonical pair ordering [u1, u2] with unique constraint to prevent duplicate matches
+ * - Complete secrecy: Incoming likes are never exposed
  */
 export async function recordSwipeService(
   swiperId: string = DEMO_USER_ID,
@@ -128,7 +134,7 @@ export async function recordSwipeService(
       };
     }
 
-    // 3. Check for existing duplicate swipe
+    // 3. Check for existing duplicate swipe (Scenario 4 check)
     const existingSwipe = await prisma.swipe.findUnique({
       where: {
         swiperId_targetId: {
@@ -146,9 +152,9 @@ export async function recordSwipeService(
       };
     }
 
-    // 4. Atomic transaction: create swipe + check reciprocal like + create match
+    // 4. Atomic transaction to record swipe and check reciprocal like
     return await prisma.$transaction(async (tx) => {
-      // Record the swipe
+      // Persist the swipe record
       await tx.swipe.create({
         data: {
           id: `swipe_${swiperId}_${targetUserId}_${Date.now()}`,
@@ -161,9 +167,9 @@ export async function recordSwipeService(
       let isMatch = false;
       let matchProfile: Profile | null = null;
 
-      // Only LIKE can trigger a match
+      // Rule: PASS must NEVER create a match (Scenario 3)
       if (action === "LIKE") {
-        // Check if the target user has already liked the swiper
+        // Check if the target user has independently liked the swiper
         const incomingLike = await tx.swipe.findUnique({
           where: {
             swiperId_targetId: {
@@ -173,15 +179,29 @@ export async function recordSwipeService(
           },
         });
 
+        // Scenario 1: Both users have liked each other -> MUTUAL MATCH
+        // Scenario 2: Target has not liked swiper -> NO MATCH
         if (incomingLike && incomingLike.direction === "LIKE") {
           isMatch = true;
 
-          // Create mutual match record
-          await tx.match.create({
-            data: {
-              id: `match_${swiperId}_${targetUserId}`,
-              user1Id: swiperId,
-              user2Id: targetUserId,
+          // Canonical pair ordering ensures [u1, u2] is deterministic regardless of initiator
+          const [u1, u2] =
+            swiperId < targetUserId
+              ? [swiperId, targetUserId]
+              : [targetUserId, swiperId];
+
+          await tx.match.upsert({
+            where: {
+              user1Id_user2Id: {
+                user1Id: u1,
+                user2Id: u2,
+              },
+            },
+            update: {},
+            create: {
+              id: `match_${u1}_${u2}`,
+              user1Id: u1,
+              user2Id: u2,
             },
           });
 
