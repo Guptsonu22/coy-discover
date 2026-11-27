@@ -2,69 +2,59 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #0f172a;
-  --card: #ffffff;
-  --card-foreground: #0f172a;
-  --primary: #0f172a;
-  --primary-foreground: #f8fafc;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0f172a;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --accent: #f1f5f9;
-  --accent-foreground: #0f172a;
-  --destructive: #ef4444;
-  --destructive-foreground: #f8fafc;
-  --border: #e2e8f0;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #090d16;
-    --foreground: #f8fafc;
-    --card: #0e1526;
-    --card-foreground: #f8fafc;
-    --primary: #f8fafc;
-    --primary-foreground: #0f172a;
-    --secondary: #1e293b;
-    --secondary-foreground: #f8fafc;
-    --muted: #1e293b;
-    --muted-foreground: #94a3b8;
-    --accent: #1e293b;
-    --accent-foreground: #f8fafc;
-    --destructive: #b91c1c;
-    --destructive-foreground: #f8fafc;
-    --border: #1e293b;
-  }
+  --foreground: #111111;
+  --surface-lavender: #f5f2fa;
+  --surface-lavender-light: #faf8fd;
+  --surface-lavender-border: #e7dfef;
+  --coy-pink: #ff3980;
+  --coy-pink-hover: #e6286f;
+  --coy-pink-light: #fff0f5;
+  --coy-black: #111111;
+  --text-muted: #6b6678;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --color-lavender: var(--surface-lavender);
+  --color-lavender-light: var(--surface-lavender-light);
+  --color-lavender-border: var(--surface-lavender-border);
+  --color-coy-pink: var(--coy-pink);
+  --color-coy-pink-hover: var(--coy-pink-hover);
+  --color-coy-pink-light: var(--coy-pink-light);
+  --color-coy-black: var(--coy-black);
+  --color-coy-muted: var(--text-muted);
+  --font-sans: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: var(--font-geist-mono), monospace;
-}
-
-* {
-  border-color: var(--border);
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
-  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Custom subtle neo-minimalist shadows */
+.coy-shadow-sm {
+  box-shadow: 0 2px 0 #111111;
+}
+
+.coy-shadow-md {
+  box-shadow: 0 4px 0 #111111;
+}
+
+.coy-shadow-hover {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.coy-shadow-hover:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 #111111;
+}
+
+.coy-shadow-hover:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #111111;
 }
