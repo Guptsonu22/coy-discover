@@ -11,10 +11,12 @@ import { MatchesScreen } from "@/components/matches/MatchesScreen";
 export function AppShell() {
   const [activeTab, setActiveTab] = useState<TabType>("discover");
   const [matchesCount, setMatchesCount] = useState<number>(0);
+  const [matchesRefreshKey, setMatchesRefreshKey] = useState<number>(0);
 
   useEffect(() => {
     let isMounted = true;
-    async function loadMatchesCount() {
+
+    async function updateMatchesCount() {
       try {
         const res = await fetch("/matches", { cache: "no-store" });
         const data = await res.json();
@@ -27,14 +29,24 @@ export function AppShell() {
       }
     }
 
-    loadMatchesCount();
+    updateMatchesCount();
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [matchesRefreshKey]);
 
+  // When a mutual match occurs in Discover tab
   const handleMatchCreated = () => {
     setMatchesCount((prev) => prev + 1);
+    setMatchesRefreshKey((prev) => prev + 1);
+  };
+
+  const handleTabChange = (tab: TabType) => {
+    setActiveTab(tab);
+    if (tab === "matches") {
+      // Re-fetch matches whenever user switches to Matches tab
+      setMatchesRefreshKey((prev) => prev + 1);
+    }
   };
 
   return (
@@ -50,18 +62,21 @@ export function AppShell() {
           {activeTab === "discover" && (
             <DiscoverScreen
               onMatchCreated={handleMatchCreated}
-              onGoToMatches={() => setActiveTab("matches")}
+              onGoToMatches={() => handleTabChange("matches")}
             />
           )}
           {activeTab === "matches" && (
-            <MatchesScreen onGoToDiscover={() => setActiveTab("discover")} />
+            <MatchesScreen
+              refreshTrigger={matchesRefreshKey}
+              onGoToDiscover={() => handleTabChange("discover")}
+            />
           )}
         </main>
 
         {/* Persistent Bottom Navigation */}
         <BottomNav
           activeTab={activeTab}
-          onTabChange={setActiveTab}
+          onTabChange={handleTabChange}
           matchesCount={matchesCount}
         />
       </div>

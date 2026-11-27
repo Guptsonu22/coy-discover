@@ -208,12 +208,10 @@ async function runMatchingEngineTests() {
     );
     const feed = feedResult.data || [];
     assert(
-      feed.every(
-        (p: Record<string, unknown>) =>
-          !("isPreSeededLike" in p) &&
-          !("direction" in p) &&
-          !("hasLiked" in p)
-      ),
+      feed.every((p) => {
+        const obj = p as unknown as Record<string, unknown>;
+        return !("isPreSeededLike" in obj) && !("direction" in obj) && !("hasLiked" in obj);
+      }),
       "Privacy Check: Feed response strictly excludes all like indicators"
     );
 
