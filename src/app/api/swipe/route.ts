@@ -1,1 +1,1 @@
-export { POST, dynamic } from "@/app/swipe/route";
+export { POST } from "@/app/swipe/route";

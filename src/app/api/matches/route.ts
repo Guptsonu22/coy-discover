@@ -1,1 +1,1 @@
-export { GET, dynamic } from "@/app/matches/route";
+export { GET } from "@/app/matches/route";
