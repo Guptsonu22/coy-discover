@@ -8,9 +8,11 @@
     "start": "next start",
     "lint": "eslint",
     "seed": "tsx prisma/seed.ts",
-    "test": "tsx tests/matching-engine.test.ts",
+    "test": "tsx tests/comprehensive-backend.test.ts",
+    "test:backend": "tsx tests/comprehensive-backend.test.ts",
+    "test:ui": "tsx tests/comprehensive-ui.test.ts",
     "test:privacy": "tsx tests/privacy-audit.test.ts",
-    "test:all": "tsx tests/matching-engine.test.ts && tsx tests/privacy-audit.test.ts"
+    "test:all": "tsx tests/comprehensive-backend.test.ts && tsx tests/privacy-audit.test.ts && tsx tests/comprehensive-ui.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
