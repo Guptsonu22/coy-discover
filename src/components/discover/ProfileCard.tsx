@@ -1,4 +1,7 @@
-import { MapPin, GraduationCap } from "lucide-react";
+"use client";
+
+import { useState } from "react";
+import { MapPin, GraduationCap, User } from "lucide-react";
 import { Profile } from "@/types/profile";
 
 interface ProfileCardProps {
@@ -6,6 +9,8 @@ interface ProfileCardProps {
 }
 
 export function ProfileCard({ profile }: ProfileCardProps) {
+  const [imageError, setImageError] = useState(false);
+
   const isCollege =
     profile.location.toLowerCase().includes("university") ||
     profile.location.toLowerCase().includes("college") ||
@@ -15,15 +20,31 @@ export function ProfileCard({ profile }: ProfileCardProps) {
 
   return (
     <div className="relative w-full max-w-sm mx-auto overflow-hidden rounded-3xl border-2 border-coy-black bg-white coy-shadow-md">
-      {/* Profile Image with subtle top badge and gradient */}
-      <div className="relative aspect-[4/5] w-full overflow-hidden bg-lavender-light border-b-2 border-coy-black">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={profile.photo}
-          alt={profile.name}
-          className="h-full w-full object-cover object-top select-none pointer-events-none"
-          loading="eager"
-        />
+      {/* Profile Image with subtle top badge and gradient, with fallback handling */}
+      <div className="relative aspect-[4/5] w-full overflow-hidden bg-lavender border-b-2 border-coy-black flex items-center justify-center">
+        {!imageError ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={profile.photo}
+            alt={profile.name}
+            className="h-full w-full object-cover object-top select-none pointer-events-none transition-opacity duration-200"
+            loading="eager"
+            onError={() => setImageError(true)}
+          />
+        ) : (
+          /* Graceful Fallback if image fails to load */
+          <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-b from-lavender to-lavender-border p-6 text-center">
+            <div className="flex h-24 w-24 items-center justify-center rounded-3xl border-2 border-coy-black bg-white coy-shadow-sm text-coy-pink">
+              <User className="h-12 w-12 stroke-[2.5]" />
+            </div>
+            <p className="mt-4 font-bold text-base text-coy-black">
+              {profile.name}
+            </p>
+            <span className="mt-1 rounded-full border border-coy-black bg-white px-2.5 py-0.5 text-[10px] font-bold text-coy-muted uppercase tracking-wider">
+              Photo preview unavailable
+            </span>
+          </div>
+        )}
 
         {/* Location pill over image */}
         <div className="absolute top-4 left-4 z-10">
@@ -39,11 +60,12 @@ export function ProfileCard({ profile }: ProfileCardProps) {
 
         {/* Bottom subtle gradient for text contrast */}
         <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/60 to-transparent" />
-        
+
         {/* Floating Name & Age on photo */}
         <div className="absolute bottom-4 left-4 right-4 z-10 text-white">
           <h2 className="text-2xl font-black tracking-tight drop-shadow-sm">
-            {profile.name}, <span className="font-semibold text-xl">{profile.age}</span>
+            {profile.name},{" "}
+            <span className="font-semibold text-xl">{profile.age}</span>
           </h2>
         </div>
       </div>

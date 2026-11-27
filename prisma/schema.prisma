@@ -1,19 +1,74 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-generator client {
-  provider = "prisma-client-js"
-}
-
 datasource db {
   provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
-// Baseline starter model
-model Item {
-  id        String   @id @default(cuid())
-  title     String
+generator client {
+  provider = "prisma-client-js"
+}
+
+// User account model
+model User {
+  id        String   @id
+  name      String
+  email     String?  @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  // Relationships
+  profile          Profile?
+  swipesMade       Swipe[]  @relation("SwiperUser")
+  swipesReceived   Swipe[]  @relation("TargetUser")
+  matchesInitiated Match[]  @relation("User1Matches")
+  matchesReceived  Match[]  @relation("User2Matches")
+}
+
+// Detailed discovery profile
+model Profile {
+  id        String   @id
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  age       Int
+  photo     String
+  bio       String
+  city      String
+  college   String?
+  interests String   // JSON stringified array of interest tags
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([city])
+  @@index([college])
+}
+
+// Swipe interaction record (LIKE or PASS)
+model Swipe {
+  id        String   @id
+  swiperId  String
+  targetId  String
+  direction String   // "LIKE" | "PASS"
+  createdAt DateTime @default(now())
+
+  swiper User @relation("SwiperUser", fields: [swiperId], references: [id], onDelete: Cascade)
+  target User @relation("TargetUser", fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@unique([swiperId, targetId])
+  @@index([swiperId])
+  @@index([targetId])
+}
+
+// Mutual match record between two users
+model Match {
+  id        String   @id
+  user1Id   String
+  user2Id   String
+  createdAt DateTime @default(now())
+
+  user1 User @relation("User1Matches", fields: [user1Id], references: [id], onDelete: Cascade)
+  user2 User @relation("User2Matches", fields: [user2Id], references: [id], onDelete: Cascade)
+
+  @@unique([user1Id, user2Id])
+  @@index([user1Id])
+  @@index([user2Id])
 }
