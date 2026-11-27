@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { Profile as PrismaProfile } from "@prisma/client";
+import { Profile as PrismaProfile, Prisma } from "@prisma/client";
 import { Profile } from "@/types/profile";
 
 export const DEMO_USER_ID = "user_demo";
@@ -21,6 +21,8 @@ export function formatProfile(p: PrismaProfile): Profile {
 
   const location = p.college ? `${p.college}, ${p.city}` : p.city;
 
+  // Strict whitelist of public fields only.
+  // Never expose user email, passwords, raw timestamps, or internal flags.
   return {
     id: p.id,
     userId: p.userId,
@@ -64,7 +66,7 @@ export async function getFeedService(
       orderBy: { createdAt: "asc" },
     });
 
-    // 3. Format and sanitize payload (strictly excludes any like metadata)
+    // 3. Format and sanitize payload (strictly whitelists public attributes)
     const formattedProfiles = candidates.map(formatProfile);
 
     return {
@@ -92,10 +94,11 @@ export async function getFeedService(
  * - Scenario 3: Demo user PASSES Profile C who has liked demo user -> NO MATCH.
  * - Scenario 4: Duplicate swipe attempt on already swiped profile -> REJECT with 409 Conflict.
  * 
- * Implementation:
- * - Atomic Prisma transaction
- * - Canonical pair ordering [u1, u2] with unique constraint to prevent duplicate matches
- * - Complete secrecy: Incoming likes are never exposed
+ * Security & Privacy:
+ * - Atomic Prisma transaction with P2002 race-condition mapping
+ * - Canonical pair ordering [u1, u2] with unique constraint
+ * - Complete secrecy: Incoming likes are never leaked
+ * - Rejection of self-swiping
  */
 export async function recordSwipeService(
   swiperId: string = DEMO_USER_ID,
@@ -108,7 +111,16 @@ export async function recordSwipeService(
   }>
 > {
   try {
-    // 1. Validate target profile existence
+    // 1. Early rejection of self-swiping if profileId matches swiperId
+    if (profileId === swiperId) {
+      return {
+        success: false,
+        status: 400,
+        error: "Self-swiping is not permitted.",
+      };
+    }
+
+    // 2. Validate target profile existence
     const targetProfile = await prisma.profile.findFirst({
       where: {
         OR: [{ id: profileId }, { userId: profileId }],
@@ -125,7 +137,7 @@ export async function recordSwipeService(
 
     const targetUserId = targetProfile.userId;
 
-    // 2. Reject self-swiping
+    // 3. Reject self-swiping by target profile's underlying userId
     if (targetUserId === swiperId) {
       return {
         success: false,
@@ -134,7 +146,7 @@ export async function recordSwipeService(
       };
     }
 
-    // 3. Check for existing duplicate swipe (Scenario 4 check)
+    // 4. Check for existing duplicate swipe (Scenario 4 check)
     const existingSwipe = await prisma.swipe.findUnique({
       where: {
         swiperId_targetId: {
@@ -152,7 +164,7 @@ export async function recordSwipeService(
       };
     }
 
-    // 4. Atomic transaction to record swipe and check reciprocal like
+    // 5. Atomic transaction to record swipe and evaluate mutual match
     return await prisma.$transaction(async (tx) => {
       // Persist the swipe record
       await tx.swipe.create({
@@ -167,7 +179,7 @@ export async function recordSwipeService(
       let isMatch = false;
       let matchProfile: Profile | null = null;
 
-      // Rule: PASS must NEVER create a match (Scenario 3)
+      // Core Rule: PASS must NEVER create a match under any circumstance
       if (action === "LIKE") {
         // Check if the target user has independently liked the swiper
         const incomingLike = await tx.swipe.findUnique({
@@ -219,6 +231,18 @@ export async function recordSwipeService(
       };
     });
   } catch (error) {
+    // Map database race condition (unique constraint violation P2002) to 409 Conflict
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      return {
+        success: false,
+        status: 409,
+        error: "This profile has already been swiped on.",
+      };
+    }
+
     console.error("Error in recordSwipeService:", error);
     return {
       success: false,

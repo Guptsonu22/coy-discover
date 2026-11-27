@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getFeedService } from "@/services/discover.service";
 
+export const dynamic = "force-dynamic";
+
 /**
  * GET /feed
  * Returns unswiped candidate profiles for the demo user
@@ -13,9 +15,19 @@ export async function GET() {
   if (!result.success) {
     return NextResponse.json(
       { error: result.error || "Failed to retrieve feed" },
-      { status: result.status }
+      {
+        status: result.status,
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+        },
+      }
     );
   }
 
-  return NextResponse.json(result.data, { status: 200 });
+  return NextResponse.json(result.data, {
+    status: 200,
+    headers: {
+      "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+    },
+  });
 }
