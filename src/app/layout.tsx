@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -16,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Coy Discover | SDE Assignment",
-  description: "Full-stack project initialized for Coy SDE Intern assignment",
+  description: "Swipe-based discovery tab for Coy",
 };
 
 export default function RootLayout({
@@ -29,10 +27,8 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-screen flex-col bg-background font-sans text-foreground antialiased">
-        <Navbar />
-        <main className="flex-1">{children}</main>
-        <Footer />
+      <body className="min-h-full bg-lavender-light font-sans text-foreground antialiased selection:bg-coy-pink selection:text-white">
+        {children}
       </body>
     </html>
   );
