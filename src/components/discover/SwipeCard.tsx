@@ -62,7 +62,6 @@ export function SwipeCard({
   const triggerSwipe = (direction: "LIKE" | "PASS") => {
     setExitDirection(direction);
     const targetX = direction === "LIKE" ? 550 : -550;
-    const targetRotate = direction === "LIKE" ? 24 : -24;
 
     animate(x, targetX, {
       duration: 0.35,
