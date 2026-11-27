@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { resetFeedService } from "@/services/discover.service";
 
-export const dynamic = "force-dynamic";
-
 /**
  * POST /reset
  * Demo utility to reset demo user swipes and matches back to initial state

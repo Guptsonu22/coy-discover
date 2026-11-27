@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { getFeedService } from "@/services/discover.service";
 
-export const dynamic = "force-dynamic";
-
 /**
  * GET /feed
  * Returns unswiped candidate profiles for the demo user

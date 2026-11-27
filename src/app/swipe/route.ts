@@ -2,8 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { swipeRequestSchema } from "@/validations/swipe";
 import { recordSwipeService } from "@/services/discover.service";
 
-export const dynamic = "force-dynamic";
-
 /**
  * POST /swipe
  * Request body: { "profileId": "profile_001", "action": "LIKE" }

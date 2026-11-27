@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { getMatchesService } from "@/services/discover.service";
 
-export const dynamic = "force-dynamic";
-
 /**
  * GET /matches
  * Returns all mutual matches with matched profile details

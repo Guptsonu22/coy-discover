@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "seed": "tsx prisma/seed.ts",
-    "test": "tsx tests/matching-engine.test.ts"
+    "test": "tsx tests/matching-engine.test.ts",
+    "test:privacy": "tsx tests/privacy-audit.test.ts",
+    "test:all": "tsx tests/matching-engine.test.ts && tsx tests/privacy-audit.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
