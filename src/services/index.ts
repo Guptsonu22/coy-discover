@@ -1,2 +1,1 @@
-// Service layer for data access and business logic
-export {};
+export * from "./discover.service";
